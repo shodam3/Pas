@@ -362,6 +362,7 @@
       if (clicked) L('✓ Klepnuto na „Upload“, dialog zareagoval', OK);
     }
     if (!clicked) L('? Klepl jsem na „Upload“, ale dialog nijak nezareagoval. Pokud nahrávání nezačalo, klepněte na Upload prosím sám (panel můžete zmenšit nebo přesunout). Čekám na nový běh…', BAD);
+    const wait = L('… Čekám, až Coros soubor zpracuje', MUTED);
     const expStart = res.trimmed ? res.trimmed.from : act.startTime;   // začátek opraveného běhu (po zkrácení)
     let fixed = null;
     for (let i = 0; i < 36 && !fixed; i++) {
