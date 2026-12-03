@@ -1,3 +1,5 @@
+// Verze aplikace a skriptu pro Coros. Při každé změně zvýšit o 1.
+var PAS_VERZE = 1;
 // Čtení, úprava a zápis souborů FIT + sloučení záznamu z hodinek s daty z pásu.
 // Funguje v prohlížeči i v Node (module.exports).
 (function (root) {
@@ -455,6 +457,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = api; else 
   const body = box.querySelector('#pcBody');
   const OK = '#127a3e', BAD = '#b42318', MUTED = '#667085';
   const L = (t, c) => { const d = document.createElement('div'); d.textContent = t; if (c) d.style.color = c; d.style.whiteSpace = 'pre-wrap'; body.appendChild(d); box.scrollTop = box.scrollHeight; return d; };
+  L('Verze ' + (typeof PAS_VERZE !== 'undefined' ? PAS_VERZE : '?'), MUTED);
   const fmt = ms => new Date(ms).toLocaleString('cs-CZ', { day:'numeric', month:'numeric', year:'numeric', hour:'2-digit', minute:'2-digit' });
   const fmtS = ms => new Date(ms).toLocaleString('cs-CZ', { day:'numeric', month:'numeric', hour:'2-digit', minute:'2-digit', second:'2-digit' });
   const km = m => ((m || 0) / 1000).toFixed(2).replace('.', ',') + ' km';

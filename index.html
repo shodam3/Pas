@@ -202,6 +202,7 @@
       <button class="sec" id="btnCopy">Zkopírovat</button>
       <div id="log" style="margin-top:8px"></div>
     </div>
+    <p style="text-align:center;color:#888;font-size:.85rem">Verze <span id="verze"></span></p>
   </section>
 </main>
 
@@ -218,7 +219,9 @@
   <div class="wheels" id="pkWheels"></div>
 </div></div>
 
+<script src="verze.js"></script>
 <script src="fit.js"></script>
+<script>document.getElementById('verze').textContent = PAS_VERZE;</script>
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
