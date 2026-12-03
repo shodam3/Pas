@@ -513,13 +513,6 @@ function onTmData(e) {
   if (r.incline != null) live.incline = r.incline;
   if (r.hr) live.tmHr = r.hr;
   live.lastData = Date.now();
-  if (r.dist != null) {
-    if (lastTmDist == null) lastTmDist = r.dist;
-    let delta = r.dist - lastTmDist;
-    if (delta < 0) delta = r.dist;          // pás si po zastavení vynuloval počítadlo
-    lastTmDist = r.dist;
-    if (run && !run.finished && delta > 0 && delta < 300) { run.dist += delta; if (live.incline > 0) run.ascent = (run.ascent || 0) + delta * live.incline / 100; }
-  }
   if (run && !run.finished) engine.onData();
 }
 
@@ -740,6 +733,12 @@ const engine = {
     }
     const dt = (now - run.lastTick) / 1000; run.lastTick = now;
     if (!run.paused) run.active += dt;
+    // vzdálenost z rychlosti pásu (počítadlo pásu skáče po 10 m)
+    if (!run.paused && !run.finished && dt > 0 && dt < 5 && live.speed > 0 && now - (live.lastData || 0) < 3000) {
+      const d = live.speed / 3.6 * dt;
+      run.dist += d;
+      if (live.incline > 0) run.ascent = (run.ascent || 0) + d * live.incline / 100;
+    }
     // záznam jednou za sekundu
     if (now - run.lastSample >= 1000) {
       run.lastSample = now;
