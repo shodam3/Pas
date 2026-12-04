@@ -1,3 +1,5 @@
+// Verze aplikace a skriptu pro Coros. Při každé změně zvýšit o 1.
+var PAS_VERZE = 2;
 // Čtení, úprava a zápis souborů FIT + sloučení záznamu z hodinek s daty z pásu.
 // Funguje v prohlížeči i v Node (module.exports).
 (function (root) {
