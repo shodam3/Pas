@@ -87,6 +87,14 @@
   .wheel .it.sel { color:var(--fg); font-weight:700; }
   .wheel .sp { height:80px; }
   .wcap { flex:0 0 auto; align-self:center; color:var(--muted); font-size:.9rem; }
+  /* kolečka podle aplikace Meteo: válec, setrvačnost, dojezd na položku */
+  .mwheels { position:relative; display:flex; gap:6px; height:200px; background:var(--card); border-radius:14px; padding:0 8px; overflow:hidden; }
+  .mwheels::before { content:""; position:absolute; left:8px; right:8px; top:80px; height:40px; background:var(--bg); border-radius:10px; pointer-events:none; }
+  .mwheel { position:relative; flex:1; height:200px; overflow:hidden; touch-action:none; user-select:none; -webkit-user-select:none; perspective:420px; cursor:grab; }
+  .wtrack { position:absolute; left:0; right:0; top:0; will-change:transform; }
+  .witem { height:40px; line-height:40px; text-align:center; transform-origin:50% 50%; backface-visibility:hidden; font-size:16px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; cursor:pointer; }
+  .witem.on { color:var(--fg); font-weight:700; }
+  .mwheels .wcap { position:relative; }
   .toast { position:fixed; left:50%; transform:translateX(-50%); bottom:80px; background:#222; color:#fff; padding:10px 14px; border-radius:10px; z-index:30; }
 </style>
 </head>
@@ -219,7 +227,7 @@
   <div class="wheels" id="pkWheels"></div>
 </div></div>
 
-<script src="verze.js?v=2"></script>
+<script src="verze.js?v=3"></script>
 <script src="fit.js"></script>
 <script>document.getElementById('verze').textContent = PAS_VERZE;</script>
 <script>
@@ -393,6 +401,80 @@ $('steps').addEventListener('click', e => {
   changed();
 });
 // ---------- výběr kolečky ----------
+const ROW = 40;
+// výběrové kolečko se setrvačností (převzato z aplikace Meteo): švihnutí roztočí, plynulé zpomalení, dojezd na nejbližší položku; vzhled válce
+function makeWheel(el, items, idx, onSettle) {
+  const w = { el, items, idx, onSettle };
+  const track = document.createElement('div'); track.className = 'wtrack'; el.appendChild(track);
+  let pos = idx * ROW, raf = 0, nodes = [], goal = null;
+  const maxPos = () => (w.items.length - 1) * ROW;
+  const paint = () => {
+    track.style.transform = `translateY(${80 - pos}px)`;
+    const c = pos / ROW, on = Math.max(0, Math.min(w.items.length - 1, Math.round(c)));
+    nodes.forEach((n, i) => {
+      const d = i - c, a = Math.min(Math.abs(d), 3.2);
+      if (a > 3.1) { n.style.visibility = 'hidden'; return; }
+      n.style.visibility = '';
+      n.style.transform = `rotateX(${(-d * 20).toFixed(1)}deg) scale(${(1 - a * 0.07).toFixed(3)})`;
+      n.style.opacity = (1 - a * 0.27).toFixed(2);
+      n.classList.toggle('on', i === on);
+    });
+  };
+  const render = () => {
+    track.innerHTML = w.items.map((it, i) => `<div class="witem" data-i="${i}">${escapeHtml(it.l)}</div>`).join('');
+    nodes = [...track.children]; pos = w.idx * ROW; goal = null; paint();
+  };
+  const settle = () => {
+    const i = Math.max(0, Math.min(w.items.length - 1, Math.round(pos / ROW)));
+    if (i !== w.idx) { w.idx = i; w.onSettle && w.onSettle(); }
+  };
+  const animateTo = (target, tau = 120) => {
+    cancelAnimationFrame(raf);
+    target = Math.max(0, Math.min(maxPos(), Math.round(target / ROW) * ROW)); goal = target / ROW;
+    const from = pos, amp = target - from, t0 = performance.now();
+    if (Math.abs(amp) < 0.5) { pos = target; goal = null; paint(); settle(); return; }
+    const step = now => {
+      const e = Math.exp(-(now - t0) / tau);
+      pos = target - amp * e; paint();
+      if (Math.abs(amp * e) > 1) raf = requestAnimationFrame(step); else { pos = target; goal = null; paint(); settle(); }
+    };
+    raf = requestAnimationFrame(step);
+  };
+  let drag = null;
+  el.addEventListener('pointerdown', e => {
+    cancelAnimationFrame(raf);
+    drag = { y: e.clientY, pos, moved: false, samples: [[performance.now(), e.clientY]], target: e.target };
+    el.setPointerCapture(e.pointerId);
+  });
+  el.addEventListener('pointermove', e => {
+    if (!drag) return;
+    const dy = e.clientY - drag.y;
+    if (Math.abs(dy) > 4) drag.moved = true;
+    let p = drag.pos - dy;
+    if (p < 0) p = p / 3; else if (p > maxPos()) p = maxPos() + (p - maxPos()) / 3;
+    pos = p; paint();
+    const now = performance.now(); drag.samples.push([now, e.clientY]);
+    while (drag.samples.length > 2 && now - drag.samples[0][0] > 100) drag.samples.shift();
+  });
+  const end = e => {
+    if (!drag) return;
+    const d = drag; drag = null;
+    if (!d.moved) {
+      const r = el.getBoundingClientRect(), off = Math.round((e.clientY - r.top - 80 - ROW / 2) / ROW);
+      animateTo(pos + off * ROW, 90); return;
+    }
+    const [t0, y0] = d.samples[0], now = performance.now(), dt = Math.max(1, now - t0);
+    const v = (now - t0 > 150) ? 0 : -(e.clientY - y0) / dt;
+    animateTo(pos + v * 300, Math.abs(v) > 0.3 ? 200 : 90);
+  };
+  el.addEventListener('pointerup', end);
+  el.addEventListener('pointercancel', end);
+  el.addEventListener('wheel', e => { e.preventDefault(); const dir = Math.sign(e.deltaY); if (dir) animateTo((goal ?? Math.round(pos / ROW)) * ROW + dir * ROW, 70); }, { passive: false });
+  w.set = (items, i) => { w.items = items; w.idx = Math.max(0, Math.min(items.length - 1, i)); render(); };
+  w.cur = () => Math.max(0, Math.min(w.items.length - 1, goal ?? Math.round(pos / ROW)));
+  w.val = () => w.items[w.cur()].v;
+  render(); return w;
+}
 const range = (a, b, st = 1) => { const r = []; for (let v = a; v <= b + 1e-9; v += st) r.push(Math.round(v * 10) / 10); return r; };
 const pad2 = n => String(n).padStart(2, '0');
 let pk = null;
@@ -400,6 +482,17 @@ function openPicker(o) {
   pk = o;
   $('pkTitle').textContent = o.title;
   const W = $('pkWheels'); W.innerHTML = '';
+  W.className = o.meteo ? 'mwheels' : 'wheels';
+  if (o.meteo) {
+    o.cols.forEach(c => {
+      const el = document.createElement('div'); el.className = 'mwheel'; W.appendChild(el);
+      if (c.cap) { const cap = document.createElement('div'); cap.className = 'wcap'; cap.textContent = c.cap; W.appendChild(cap); }
+      c.w = makeWheel(el, c.values.map(v => ({ v, l:c.fmt ? c.fmt(v) : String(v) })), Math.max(0, c.index), () => hint());
+    });
+    $('picker').hidden = false; hint();
+    function hint() { $('pkHint').textContent = o.hint ? o.hint(o.cols.map(c => c.w.val())) : ''; }
+    return;
+  }
   o.cols.forEach((c, ci) => {
     const w = document.createElement('div'); w.className = 'wheel';
     w.innerHTML = '<div class="sp"></div>' + c.values.map((v, i) => '<div class="it" data-i="' + i + '">' + (c.fmt ? c.fmt(v) : v) + '</div>').join('') + '<div class="sp"></div>';
@@ -418,7 +511,8 @@ function openPicker(o) {
   }
 }
 function closePicker(ok) {
-  if (ok && pk) {
+  if (ok && pk && pk.meteo) pk.ok(pk.cols.map(c => c.w.val()));
+  else if (ok && pk) {
     const vals = pk.cols.map(c => c.values[Math.max(0, Math.min(c.values.length - 1, Math.round(c.el.scrollTop / 40)))]);
     pk.ok(vals);
   }
@@ -438,14 +532,14 @@ function openStepPicker(a, it) {
     openPicker({ title:'Počet opakování', cols:[{ values:vals, index:vals.indexOf(it.count), cap:'×' }], ok:v => { it.count = v[0]; changed(); } });
   } else if (a === 'pickValue' && it.mode === 'time') {
     const h = Math.floor(it.value / 3600), m = Math.floor(it.value % 3600 / 60), sec = it.value % 60;
-    openPicker({ title:'Čas úseku', cols:[
+    openPicker({ title:'Čas úseku', meteo:true, cols:[
       { values:range(0, 5), index:h, cap:'h' }, { values:range(0, 59), index:m, fmt:pad2, cap:'min' }, { values:range(0, 59), index:sec, fmt:pad2, cap:'s' } ],
       hint:v => v[0] * 3600 + v[1] * 60 + v[2] < 5 ? 'Minimum je 5 s' : '',
       ok:v => { const t = v[0] * 3600 + v[1] * 60 + v[2]; if (t >= 5) { it.value = t; changed(); } else toast('Čas musí být aspoň 5 s'); } });
   } else if (a === 'pickValue') {
     const km = Math.floor(it.value / 1000), m = Math.round(it.value % 1000 / 10) * 10;
     const mv = range(0, 990, 10);
-    openPicker({ title:'Vzdálenost úseku', cols:[
+    openPicker({ title:'Vzdálenost úseku', meteo:true, cols:[
       { values:range(0, 99), index:km, cap:'km' }, { values:mv, index:mv.indexOf(m), fmt:v => String(v).padStart(3, '0'), cap:'m' } ],
       ok:v => { const d = v[0] * 1000 + v[1]; if (d >= 10) { it.value = d; changed(); } else toast('Vzdálenost musí být aspoň 10 m'); } });
   } else if (a === 'pickPace') {
