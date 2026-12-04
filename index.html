@@ -92,9 +92,9 @@
   .mwheels::before { content:""; position:absolute; left:8px; right:8px; top:80px; height:40px; background:var(--bg); border-radius:10px; pointer-events:none; }
   .mwheel { position:relative; flex:1; height:200px; overflow:hidden; touch-action:none; user-select:none; -webkit-user-select:none; perspective:420px; cursor:grab; }
   .wtrack { position:absolute; left:0; right:0; top:0; will-change:transform; }
-  .witem { height:40px; line-height:40px; text-align:center; transform-origin:50% 50%; backface-visibility:hidden; font-size:16px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; cursor:pointer; }
+  .witem { height:40px; line-height:40px; text-align:center; transform-origin:50% 50%; backface-visibility:hidden; font-size:19px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; cursor:pointer; }
   .witem.on { color:var(--fg); font-weight:700; }
-  .mwheels .wcap { position:relative; }
+  .mwheels .wcap { position:relative; font-size:1rem; }
   .toast { position:fixed; left:50%; transform:translateX(-50%); bottom:80px; background:#222; color:#fff; padding:10px 14px; border-radius:10px; z-index:30; }
 </style>
 </head>
@@ -227,7 +227,7 @@
   <div class="wheels" id="pkWheels"></div>
 </div></div>
 
-<script src="verze.js?v=3"></script>
+<script src="verze.js?v=4"></script>
 <script src="fit.js"></script>
 <script>document.getElementById('verze').textContent = PAS_VERZE;</script>
 <script>
@@ -529,7 +529,7 @@ function speedFromPace(min, sec) {
 function openStepPicker(a, it) {
   if (a === 'pickCount') {
     const vals = range(1, 50);
-    openPicker({ title:'Počet opakování', cols:[{ values:vals, index:vals.indexOf(it.count), cap:'×' }], ok:v => { it.count = v[0]; changed(); } });
+    openPicker({ title:'Počet opakování', meteo:true, cols:[{ values:vals, index:vals.indexOf(it.count), cap:'×' }], ok:v => { it.count = v[0]; changed(); } });
   } else if (a === 'pickValue' && it.mode === 'time') {
     const h = Math.floor(it.value / 3600), m = Math.floor(it.value % 3600 / 60), sec = it.value % 60;
     openPicker({ title:'Čas úseku', meteo:true, cols:[
@@ -545,13 +545,13 @@ function openStepPicker(a, it) {
   } else if (a === 'pickPace') {
     const p = 3600 / it.speed, minMax = Math.min(30, Math.ceil(3600 / limits.spdMin / 60)), minMin = Math.floor(3600 / limits.spdMax / 60);
     const mins = range(minMin, minMax);
-    openPicker({ title:'Tempo (min/km)', cols:[
+    openPicker({ title:'Tempo (min/km)', meteo:true, cols:[
       { values:mins, index:Math.max(0, mins.indexOf(Math.floor(p / 60))), cap:':' }, { values:range(0, 59), index:Math.round(p % 60) % 60, fmt:pad2, cap:'/km' } ],
       hint:v => { const sp = speedFromPace(v[0], v[1]); return '= ' + fmtNum(sp) + ' km/h na pásu' + (sp === limits.spdMax ? ' (maximum pásu)' : ''); },
       ok:v => { it.speed = speedFromPace(v[0], v[1]); changed(); } });
   } else if (a === 'pickInc') {
     const vals = range(limits.incMin, limits.incMax, limits.incStep);
-    openPicker({ title:'Sklon', cols:[{ values:vals, index:Math.max(0, vals.indexOf(it.incline)), fmt:v => fmtNum(v), cap:'%' }], ok:v => { it.incline = v[0]; changed(); } });
+    openPicker({ title:'Sklon', meteo:true, cols:[{ values:vals, index:Math.max(0, vals.indexOf(it.incline)), fmt:v => fmtNum(v), cap:'%' }], ok:v => { it.incline = v[0]; changed(); } });
   }
 }
 
