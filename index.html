@@ -169,7 +169,7 @@
       <h2>Trénink dokončen</h2>
       <div id="doneSum"></div>
       <div class="muted" style="margin-top:8px">Na hodinkách běh ukončete a uložte. Až se běh synchronizuje do Corosu, opravte ho:</div>
-      <a class="corosLink" href="https://t.coros.com/"><button class="big" style="margin-top:8px">Opravit v Corosu</button></a>
+      <a class="corosLink" href="https://trainingeu.coros.com/"><button class="big" style="margin-top:8px">Opravit v Corosu</button></a>
       <div class="muted" style="margin-top:4px">V nabídce Sdílet vyberte <b>Chrome</b>. Pak do adresního řádku napište název své záložky pro opravu a vyberte ji.</div>
     </div>
   </section>
@@ -179,7 +179,7 @@
     <div class="card">
       <h2>Oprava v Corosu</h2>
       </div>
-      <a class="corosLink" href="https://t.coros.com/"><button class="big">Opravit v Corosu</button></a>
+      <a class="corosLink" href="https://trainingeu.coros.com/"><button class="big">Opravit v Corosu</button></a>
       <div class="muted" style="margin-top:4px">V nabídce Sdílet vyberte <b>Chrome</b>. Pak do adresního řádku napište název své záložky pro opravu a vyberte ji.</div>
     </div>
     <div class="card">
@@ -227,7 +227,7 @@
   <div class="wheels" id="pkWheels"></div>
 </div></div>
 
-<script src="verze.js?v=4"></script>
+<script src="verze.js?v=5"></script>
 <script src="fit.js"></script>
 <script>document.getElementById('verze').textContent = PAS_VERZE;</script>
 <script>
@@ -1209,8 +1209,8 @@ document.querySelectorAll('a.corosLink').forEach(a => {
   a.addEventListener('click', async e => {
     if (!navigator.share) return;   // bez sdílení obyčejný odkaz
     e.preventDefault();
-    try { await navigator.share({ url:'https://t.coros.com/' }); }
-    catch (err) { if (err.name !== 'AbortError') location.href = 'https://t.coros.com/'; }
+    try { await navigator.share({ url:'https://trainingeu.coros.com/' }); }
+    catch (err) { if (err.name !== 'AbortError') location.href = 'https://trainingeu.coros.com/'; }
   });
 });
 
