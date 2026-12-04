@@ -774,12 +774,21 @@ const engine = {
     if (op === 0x02 && !run.paused && Date.now() > run.graceUntil) this.setPaused(true, 'belt');
   },
   next() {
+    if (run.free) return;
     run.lastBeepSec = -1;
-    if (run.stepIdx >= plan.length - 1) { this.finish(true); return; }
+    if (run.stepIdx >= plan.length - 1) { this.toFree(); return; }
     run.stepIdx++;
     run.stepStartActive = run.active; run.stepStartDist = run.dist;
     beep(990, 350);
     this.applyTargets();
+  },
+  // po posledním úseku plynule do volného tréninku: pás běží dál poslední rychlostí a sklonem
+  toFree() {
+    run.free = true; run.afterPlan = true; run.completed = true;
+    beep(990, 600);
+    log('Naprogramovaný trénink dokončen, pokračuje volný trénink');
+    this.showLive(true);
+    this.banner('Naprogramovaný trénink je dokončený. Pás běží dál, běh ukončíte tlačítkem Ukončit.');
   },
   async setPaused(p, reason, fromBelt) {
     if (p === run.paused) return;
@@ -821,7 +830,7 @@ const engine = {
   render() {
     this.renderAvg();
     if (run.free) {
-      $('lvStep').textContent = 'Volný trénink'; $('lvIdx').textContent = '';
+      $('lvStep').textContent = run.afterPlan ? 'Trénink dokončen · volný běh' : 'Volný trénink'; $('lvIdx').textContent = '';
       $('lvRemain').textContent = run.waiting ? 'Čekám na rozjetí pásu…' : fmtTime(run.active);
       $('lvRemain').style.fontSize = run.waiting ? '1.4rem' : '';
       $('lvTarget').textContent = run.waiting ? 'Spusťte pás na konzoli. Nahrávání začne samo.' : 'Rychlost a sklon ovládáte na pásu.';
